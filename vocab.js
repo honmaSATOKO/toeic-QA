@@ -3,7 +3,6 @@
 const T = window.TQ;
 const $ = s => document.querySelector(s);
 const esc = T.esc;
-const synth = window.speechSynthesis;
 
 // [番号, 単語, 品詞, 主な意味, 他の意味, 絵文字, 例文, 訳]
 const BANK = (window.V1000 || []).map(r => ({ id: '#' + r[0], n: r[0], w: r[1], pos: r[2], m: r[3], o: r[4], e: r[5], ex: r[6], ja: r[7], src: 'bank' }));
@@ -76,29 +75,11 @@ async function drawNext() {
   drawNext();
 }
 
-// ===== 読み上げ =====
-let voices = [];
-const loadVoices = () => { voices = synth ? synth.getVoices() : []; };
-if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
-const voiceFor = lang => lang === 'ja'
-  ? voices.find(v => /^ja/i.test(v.lang))
-  : (T.settings.accent && T.settings.accent !== 'any' && voices.find(v => v.lang.replace('_', '-').startsWith(T.settings.accent))) || voices.find(v => /^en[-_]US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+// ===== 読み上げ（app.js の共通の声を使う：Claude の声 → 端末の声） =====
 const wait = ms => new Promise(r => setTimeout(r, ms));
-function speak(text, lang, t, slow = 1) {
-  return new Promise(res => {
-    if (!synth || t !== tok || !text) return res();
-    const u = new SpeechSynthesisUtterance(text), v = voiceFor(lang);
-    if (v) u.voice = v;
-    u.lang = v ? v.lang : (lang === 'ja' ? 'ja-JP' : 'en-US');
-    u.rate = (T.settings.rate || 0.95) * slow;
-    const to = setTimeout(res, (1500 + text.length * (lang === 'ja' ? 260 : 110)) / u.rate);
-    u.onend = u.onerror = () => { clearTimeout(to); res(); };
-    T.touch();
-    synth.speak(u);
-  });
-}
-function stop() { playing = false; tok++; if (synth) synth.cancel(); setPlayBtn(); }
-const sayWord = it => { const t = ++tok; if (synth) synth.cancel(); speak(it.w, 'en', t); };
+const speak = (text, lang, t, slow = 1) => T.speak(text, { lang, rate: (T.settings.rate || 0.95) * slow }, () => t === tok);
+function stop() { playing = false; tok++; T.stopSpeech(); setPlayBtn(); }
+const sayWord = it => { const t = ++tok; T.stopSpeech(); speak(it.w, 'en', t); };
 
 // ===== カード =====
 function blankOut(ex, w) {

@@ -95,38 +95,62 @@ async function aiFill(part) {
 function setAiStatus(m) { aiMsg = m; const el = $('#aiStatus'); if (el) el.textContent = m; }
 
 // ===== 読み上げ =====
+// Claude の中で開いたときは Claude の自然な声、それ以外はブラウザの声（なるべく高品質なもの）
 const synth = window.speechSynthesis;
-let voices = [];
-function loadVoices() { voices = synth ? synth.getVoices().filter(v => /^en[-_]/i.test(v.lang)) : []; }
-if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
-function pickVoices() {
-  let pool = voices;
-  if (settings.accent !== 'any') { const f = voices.filter(v => v.lang.replace('_', '-').startsWith(settings.accent)); if (f.length) pool = f; }
-  else { const f = voices.filter(v => /^en-(US|GB|AU|CA)/i.test(v.lang.replace('_', '-'))); if (f.length) pool = f; }
-  const s = shuffle(pool);
-  return [s[0] || null, s[1] || s[0] || null];
+let ttsApi = null;
+if (window.claude && window.claude.use) window.claude.use('tts').then(t => { if (t) ttsApi = t; }).catch(() => {});
+const CLAUDE_VOICES = ['airy', 'rounded', 'glassy', 'buttery'];
+let allVoices = [];
+const loadVoices = () => { allVoices = synth ? synth.getVoices() : []; };
+if (synth) { loadVoices(); synth.addEventListener ? synth.addEventListener('voiceschanged', loadVoices) : (synth.onvoiceschanged = loadVoices); }
+const GOOD = /enhanced|premium|natural|neural|siri|google|samantha|daniel|karen|moira|serena|kyoko|otoya/i;
+function browserVoices(lang) {
+  let pool = allVoices.filter(v => (lang === 'ja' ? /^ja/i : /^en/i).test(v.lang));
+  if (lang !== 'ja') {
+    const want = settings.accent !== 'any' ? settings.accent : null;
+    const f = pool.filter(v => want ? v.lang.replace('_', '-').startsWith(want) : /^en-(US|GB|AU|CA)/i.test(v.lang.replace('_', '-')));
+    if (f.length) pool = f;
+  }
+  const good = pool.filter(v => GOOD.test(v.name));
+  return good.length ? good : pool;
 }
-let playToken = 0;
-const wait = ms => new Promise(r => setTimeout(r, ms));
-function say(text, voice, tok) {
-  return new Promise(res => {
-    if (!synth || tok !== playToken) return res();
-    const u = new SpeechSynthesisUtterance(text);
-    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-US';
-    u.rate = settings.rate;
-    touch();
+const useClaude = () => !!ttsApi && settings.voiceMode !== 'browser';
+// 1問ぶんの話者2人（Part 2 は質問と応答で声を変える）
+function pickPair() {
+  if (useClaude()) { const s = shuffle(CLAUDE_VOICES); return [{ c: s[0] }, { c: s[1] }]; }
+  const s = shuffle(browserVoices('en'));
+  return [{ b: s[0] || null }, { b: s[1] || s[0] || null }];
+}
+async function speakText(text, o = {}, live = () => true) {
+  if (!text || !live()) return;
+  touch();
+  const lang = o.lang || 'en', rate = o.rate || settings.rate || 0.95;
+  if (useClaude()) {
+    try { await ttsApi.speak(text, { voice: o.who?.c || (lang === 'ja' ? 'rounded' : 'airy'), language: lang, rate: Math.min(1.5, Math.max(0.7, rate)) }); return; }
+    catch (e) { if (!live()) return; if (e && e.code === 'not_granted') ttsApi = null; }
+  }
+  if (!synth || !live()) return;
+  await new Promise(res => {
+    const u = new SpeechSynthesisUtterance(text), v = o.who?.b || browserVoices(lang)[0];
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : (lang === 'ja' ? 'ja-JP' : 'en-US');
+    u.rate = rate;
     // 一部ブラウザで onend が来ないことがあるので、長さから見積もった時間で打ち切る
-    const t = setTimeout(res, (1500 + text.length * 110) / settings.rate);
+    const t = setTimeout(res, (1500 + text.length * (lang === 'ja' ? 260 : 110)) / rate);
     u.onend = u.onerror = () => { clearTimeout(t); res(); };
     synth.speak(u);
   });
 }
+function stopSpeech() { if (ttsApi) { try { ttsApi.stop(); } catch {} } if (synth) synth.cancel(); }
+let playToken = 0;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const say = (text, who, tok) => speakText(text, { who }, () => tok === playToken);
 async function playItem(it) {
-  if (!synth) { $('#playBtn').textContent = 'このブラウザは読み上げ非対応'; return; }
+  if (!synth && !ttsApi) { $('#playBtn').textContent = 'このブラウザは読み上げ非対応'; return; }
   const tok = ++playToken;
-  synth.cancel();
+  stopSpeech();
   await wait(80);
-  const [v1, v2] = it.voices || (it.voices = pickVoices());
+  const [v1, v2] = it.voices || (it.voices = pickPair());
   const lis = $('#listen');
   if (lis) lis.classList.add('on');
   $('#playBtn').disabled = true;
@@ -141,7 +165,7 @@ async function playItem(it) {
   }
   if (tok === playToken) { $('#playBtn').disabled = false; if (lis) { lis.classList.remove('on'); lis.textContent = '♪'; } }
 }
-function stopAudio() { playToken++; if (synth) synth.cancel(); }
+function stopAudio() { playToken++; stopSpeech(); }
 
 // ===== 出題 =====
 let mode = null, cur = null, done = false;
@@ -299,6 +323,7 @@ document.addEventListener('keydown', e => {
 const dlg = $('#setDlg');
 function fillSettings() {
   $('#rate').value = settings.rate; $('#rateOut').textContent = (+settings.rate).toFixed(2);
+  $('#voiceMode').value = settings.voiceMode || 'claude';
   $('#accent').value = settings.accent; $('#showText').checked = settings.showText; $('#autoPlay').checked = settings.autoPlay;
   $('#apiKey').value = settings.apiKey; $('#model').value = settings.model;
   $('#aiOn').checked = settings.aiOn !== false; $('#aiImg').checked = settings.aiImg !== false;
@@ -306,7 +331,7 @@ function fillSettings() {
   updateStats();
 }
 function saveSettings() {
-  settings.rate = +$('#rate').value; settings.accent = $('#accent').value;
+  settings.rate = +$('#rate').value; settings.accent = $('#accent').value; settings.voiceMode = $('#voiceMode').value;
   settings.showText = $('#showText').checked; settings.autoPlay = $('#autoPlay').checked; settings.aiOn = $('#aiOn').checked; settings.aiImg = $('#aiImg').checked;
   const keyChanged = settings.apiKey !== $('#apiKey').value;
   settings.apiKey = $('#apiKey').value; settings.model = $('#model').value;
@@ -325,7 +350,7 @@ $('#resetBtn').addEventListener('click', () => {
 });
 
 // 単語機能（vocab.js）に渡す共通の道具
-window.TQ = { store, settings, aiText, aiReady, touch, stopDrill: stopAudio, shuffle, esc, goHome, hasClaude: () => !!sampleFn };
+window.TQ = { store, settings, aiText, aiReady, touch, stopDrill: stopAudio, shuffle, esc, goHome, hasClaude: () => !!sampleFn, speak: speakText, stopSpeech, canSpeak: () => !!(synth || ttsApi) };
 
 goHome();
 }

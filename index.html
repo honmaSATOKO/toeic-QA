@@ -149,7 +149,15 @@
       <input type="range" id="rate" min="0.6" max="1.3" step="0.05" value="0.95">
     </label>
 
-    <label class="row">声のアクセント
+    <label class="row">読み上げの声
+      <select id="voiceMode">
+        <option value="claude">Claude の声（自然・おすすめ）</option>
+        <option value="browser">端末の声</option>
+      </select>
+    </label>
+    <p class="note">Claude の声は Claude のアプリ内で開いたときだけ使える。それ以外では自動で端末の声になる。</p>
+
+    <label class="row">声のアクセント（端末の声のとき）
       <select id="accent">
         <option value="any">ランダム（本番に近い）</option>
         <option value="en-US">アメリカ</option>
