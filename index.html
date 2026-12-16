@@ -30,6 +30,7 @@
     <button class="part" data-mode="2"><span class="pn">2</span><span class="pt">応答問題</span><span class="ps" id="s2">—</span></button>
     <button class="part" data-mode="5"><span class="pn">5</span><span class="pt">短文穴埋め</span><span class="ps" id="s5">—</span></button>
     <button class="part" data-mode="mix"><span class="pn">M</span><span class="pt">ミックス</span><span class="ps">1・2・5をランダムに</span></button>
+    <button class="part" data-mode="vocab"><span class="pn">V</span><span class="pt">画像で単語</span><span class="ps" id="sv">聞き流し・画像クイズ</span></button>
     <button class="part rev" data-mode="review"><span class="pn">R</span><span class="pt">間違えた問題</span><span class="ps" id="sr">0問</span></button>
   </div>
   <p class="src" id="srcNote"></p>
@@ -58,6 +59,71 @@
   <p class="keys">キーボード：A〜D / 1〜4 で解答、Enter で次へ、R で再生</p>
 </main>
 
+<!-- 画像で単語 -->
+<main id="vocab" class="view" hidden>
+  <div class="vtabs" role="tablist">
+    <button class="vtab" data-v="listen" role="tab">聞き流し</button>
+    <button class="vtab" data-v="quiz" role="tab">画像クイズ</button>
+    <button class="vtab" data-v="list" role="tab">単語リスト</button>
+    <span class="timer" id="vTimer">0:00</span>
+  </div>
+
+  <div class="vsrc">
+    <label>出す単語
+      <select id="vSet">
+        <option value="all">TOEIC頻出＋自分の単語</option>
+        <option value="bank">TOEIC頻出（内蔵）</option>
+        <option value="mine">自分の単語だけ</option>
+        <option value="weak">まだ覚えていない単語</option>
+      </select>
+    </label>
+  </div>
+
+  <!-- 単語カード（聞き流しとクイズで共通） -->
+  <section class="vcard" id="vCard">
+    <div class="vimg" id="vImg" aria-hidden="true"></div>
+    <div class="vtext">
+      <p class="vword"><span id="vWord"></span> <span class="vpos" id="vPos"></span></p>
+      <p class="vmean" id="vMean"></p>
+      <p class="vex" id="vEx"></p>
+      <p class="vexja" id="vExJa"></p>
+    </div>
+  </section>
+
+  <!-- 聞き流しの操作 -->
+  <div class="vctrl" id="vListenCtrl">
+    <button class="vbtn" id="vPrev" aria-label="前の単語">⏮</button>
+    <button class="vbtn main" id="vPlay">▶ 再生</button>
+    <button class="vbtn" id="vNext" aria-label="次の単語">⏭</button>
+    <span class="vcount" id="vCount"></span>
+  </div>
+  <div class="vopts" id="vListenOpts">
+    <label class="chk"><input type="checkbox" id="vJa" checked> 日本語の意味と訳も読む</label>
+    <label class="chk"><input type="checkbox" id="vHide"> 意味を少し遅れて出す（思い出す練習）</label>
+    <label class="chk"><input type="checkbox" id="vShuffle"> 順番をシャッフル</label>
+  </div>
+
+  <!-- 画像クイズ -->
+  <div id="vQuiz" hidden>
+    <p class="inst">絵と例文を見て、合う英単語を選ぶ。</p>
+    <div class="choices" id="vChoices"></div>
+    <button class="next" id="vQNext" hidden>次の単語 →</button>
+  </div>
+
+  <!-- 単語リスト・追加 -->
+  <div id="vList" hidden>
+    <h2 class="vh">自分の単語を追加</h2>
+    <p class="note">1行に1語、「単語, 意味」の形で書く（例：<code>reimburse, 払い戻す</code>）。例文は「単語, 意味, 例文, 訳」と続けてもいい。銀フレで覚えたい単語をここに入れてね。</p>
+    <textarea id="vAddText" rows="5" placeholder="reimburse, 払い戻す&#10;itinerary, 旅程表"></textarea>
+    <div class="vrow">
+      <button class="vbtn main" id="vAddBtn">追加する</button>
+      <span class="note" id="vAddMsg"></span>
+    </div>
+    <h2 class="vh">単語の一覧 <span class="note" id="vListCount"></span></h2>
+    <div id="vTable"></div>
+  </div>
+</main>
+
 <!-- 設定 -->
 <dialog id="setDlg">
   <form method="dialog" id="setForm">
@@ -79,6 +145,8 @@
 
     <label class="chk"><input type="checkbox" id="showText"> Part 1・2で選択肢の英文を最初から表示する（慣れるまで用）</label>
     <label class="chk"><input type="checkbox" id="autoPlay" checked> 問題が出たら自動で再生する</label>
+
+    <label class="chk"><input type="checkbox" id="aiImg" checked> 「画像で単語」で、AIに単語の絵を描いてもらう（オフなら絵文字だけ）</label>
 
     <h3>AIで新しい問題を作る</h3>
     <label class="chk"><input type="checkbox" id="aiOn" checked> 内蔵問題に加えて、AIが作った新しい問題も出す</label>
@@ -106,6 +174,8 @@
 <script src="bank-p1.js"></script>
 <script src="bank-p2.js"></script>
 <script src="bank-p5.js"></script>
+<script src="bank-vocab.js"></script>
 <script src="app.js"></script>
+<script src="vocab.js"></script>
 </body>
 </html>

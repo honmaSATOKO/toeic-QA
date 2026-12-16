@@ -236,11 +236,12 @@ const hm = s => { const m = Math.floor(s / 60); if (s > 0 && m === 0) return '1�
 const touch = () => { lastAct = Date.now(); };
 function saveTime() { if (dirty) { store.set('time', time); dirty = 0; } }
 setInterval(() => {
-  const active = !$('#quiz').hidden && !$('#setDlg').open && document.visibilityState === 'visible' && Date.now() - lastAct < 180000;
+  const active = (!$('#quiz').hidden || !$('#vocab').hidden) && !$('#setDlg').open && document.visibilityState === 'visible' && Date.now() - lastAct < 180000;
   if (!active) return;
   const k = todayKey();
   session++; time.total++; time.days[k] = (time.days[k] || 0) + 1; dirty++;
   $('#timer').textContent = mmss(session);
+  const vt = $('#vTimer'); if (vt) vt.textContent = mmss(session);
   if (dirty >= 10) saveTime();
 }, 1000);
 document.addEventListener('visibilitychange', saveTime);
@@ -267,7 +268,8 @@ function updateStats() {
 }
 function goHome() {
   stopAudio(); mode = null; saveTime();
-  $('#quiz').hidden = true; $('#home').hidden = false;
+  if (window.TQvocab) window.TQvocab.close();
+  $('#quiz').hidden = true; $('#vocab').hidden = true; $('#home').hidden = false;
   const n = BANK[1].length + BANK[2].length + BANK[5].length;
   $('#srcNote').textContent = `内蔵問題 ${n}問（Part 1：${BANK[1].length} / Part 2：${BANK[2].length} / Part 5：${BANK[5].length}）を一巡ごとにシャッフル。` + (aiReady() ? `AI生成オン${sampleFn ? '（Claude が作成）' : ''}：これに加えて新しい問題が次々に作られる。` : settings.aiOn === false ? 'AI生成はオフ。' : '設定でAPIキーを入れると、AIが新しい問題を無限に作る。');
   updateStats();
@@ -275,6 +277,7 @@ function goHome() {
 
 // ===== イベント =====
 document.querySelectorAll('.part').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.mode === 'vocab') { stopAudio(); session = 0; $('#timer').textContent = '0:00'; touch(); if (window.TQvocab) window.TQvocab.open(); return; }
   mode = b.dataset.mode;
   if (mode === 'review' && !mistakes.length) { $('#srcNote').textContent = '間違えた問題はまだないよ。'; return; }
   streak = 0; session = 0; $('#timer').textContent = '0:00'; touch(); show();
@@ -298,13 +301,13 @@ function fillSettings() {
   $('#rate').value = settings.rate; $('#rateOut').textContent = (+settings.rate).toFixed(2);
   $('#accent').value = settings.accent; $('#showText').checked = settings.showText; $('#autoPlay').checked = settings.autoPlay;
   $('#apiKey').value = settings.apiKey; $('#model').value = settings.model;
-  $('#aiOn').checked = settings.aiOn !== false;
+  $('#aiOn').checked = settings.aiOn !== false; $('#aiImg').checked = settings.aiImg !== false;
   setAiStatus(aiReady() ? (aiMsg || (sampleFn ? 'AI生成：オン（Claude が作成・キー不要）' : 'AI生成：オン（APIキー）')) : settings.aiOn === false ? 'AI生成：オフ' : 'AI生成：オフ（キー未入力。内蔵問題だけで動作中）');
   updateStats();
 }
 function saveSettings() {
   settings.rate = +$('#rate').value; settings.accent = $('#accent').value;
-  settings.showText = $('#showText').checked; settings.autoPlay = $('#autoPlay').checked; settings.aiOn = $('#aiOn').checked;
+  settings.showText = $('#showText').checked; settings.autoPlay = $('#autoPlay').checked; settings.aiOn = $('#aiOn').checked; settings.aiImg = $('#aiImg').checked;
   const keyChanged = settings.apiKey !== $('#apiKey').value;
   settings.apiKey = $('#apiKey').value; settings.model = $('#model').value;
   if (keyChanged) { aiMsg = ''; }
@@ -320,6 +323,9 @@ $('#resetBtn').addEventListener('click', () => {
   store.set('stats', stats); store.set('mistakes', mistakes); updateStats();
   $('#resetBtn').textContent = 'リセットしたよ';
 });
+
+// 単語機能（vocab.js）に渡す共通の道具
+window.TQ = { store, settings, aiText, aiReady, touch, stopDrill: stopAudio, shuffle, esc, goHome, hasClaude: () => !!sampleFn };
 
 goHome();
 }
