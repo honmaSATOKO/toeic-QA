@@ -99,9 +99,14 @@ button{cursor:pointer}
 .vtab{border:1px solid var(--line);background:none;border-radius:999px;padding:8px 12px;min-height:40px;font-weight:600;font-size:15px;white-space:nowrap}
 .vtab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .vtabs .timer{margin-left:auto}
-.vsrc{margin-bottom:12px}
-.vsrc label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--grey)}
-.vsrc select{font-size:16px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);min-height:40px;flex:1}
+.vsrc{margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.vsrc select{font-size:16px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);min-height:44px;width:100%}
+.vno{font:600 14px/1 var(--en);color:var(--grey);margin:0 0 6px;font-variant-numeric:tabular-nums}
+.vother{font-size:15px;color:var(--grey);margin:6px 0 0}
+.vother:empty{display:none}
+.vbtn.grow{flex:1}
+#vCardsCtrl .vcount{display:block;text-align:right;margin:4px 0 0}
+.vhint{font-size:15px;color:var(--grey);margin:8px 0 0}
 .vcard{border-top:4px solid var(--ink);display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-top:16px}
 @media(min-width:620px){.vcard{grid-template-columns:240px minmax(0,1fr);align-items:center}}
 .vimg{aspect-ratio:1;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:clamp(84px,30vw,128px);line-height:1;max-height:280px;width:100%;margin:0 auto;max-width:280px}

@@ -30,7 +30,7 @@
     <button class="part" data-mode="2"><span class="pn">2</span><span class="pt">応答問題</span><span class="ps" id="s2">—</span></button>
     <button class="part" data-mode="5"><span class="pn">5</span><span class="pt">短文穴埋め</span><span class="ps" id="s5">—</span></button>
     <button class="part" data-mode="mix"><span class="pn">M</span><span class="pt">ミックス</span><span class="ps">1・2・5をランダムに</span></button>
-    <button class="part" data-mode="vocab"><span class="pn">V</span><span class="pt">画像で単語</span><span class="ps" id="sv">聞き流し・画像クイズ</span></button>
+    <button class="part" data-mode="vocab"><span class="pn">V</span><span class="pt">単語帳1000</span><span class="ps" id="sv">絵を見て英単語</span></button>
     <button class="part rev" data-mode="review"><span class="pn">R</span><span class="pt">間違えた問題</span><span class="ps" id="sr">0問</span></button>
   </div>
   <p class="src" id="srcNote"></p>
@@ -62,33 +62,49 @@
 <!-- 画像で単語 -->
 <main id="vocab" class="view" hidden>
   <div class="vtabs" role="tablist">
+    <button class="vtab" data-v="cards" role="tab">単語帳</button>
     <button class="vtab" data-v="listen" role="tab">聞き流し</button>
-    <button class="vtab" data-v="quiz" role="tab">画像クイズ</button>
-    <button class="vtab" data-v="list" role="tab">単語リスト</button>
+    <button class="vtab" data-v="quiz" role="tab">クイズ</button>
+    <button class="vtab" data-v="list" role="tab">一覧</button>
     <span class="timer" id="vTimer">0:00</span>
   </div>
 
   <div class="vsrc">
-    <label>出す単語
-      <select id="vSet">
-        <option value="all">TOEIC頻出＋自分の単語</option>
-        <option value="bank">TOEIC頻出（内蔵）</option>
-        <option value="mine">自分の単語だけ</option>
-        <option value="weak">まだ覚えていない単語</option>
-      </select>
-    </label>
+    <select id="vRange" aria-label="範囲"></select>
+    <select id="vSet" aria-label="出す単語">
+      <option value="bank">単語集1000</option>
+      <option value="all">単語集＋自分の単語</option>
+      <option value="mine">自分の単語だけ</option>
+      <option value="weak">まだ覚えていない単語</option>
+    </select>
   </div>
 
-  <!-- 単語カード（聞き流しとクイズで共通） -->
+  <!-- 単語カード（全タブ共通） -->
   <section class="vcard" id="vCard">
     <div class="vimg" id="vImg" aria-hidden="true"></div>
     <div class="vtext">
+      <p class="vno" id="vNo"></p>
       <p class="vword"><span id="vWord"></span> <span class="vpos" id="vPos"></span></p>
       <p class="vmean" id="vMean"></p>
+      <p class="vother" id="vOther"></p>
       <p class="vex" id="vEx"></p>
       <p class="vexja" id="vExJa"></p>
     </div>
   </section>
+
+  <!-- 単語帳の操作 -->
+  <div id="vCardsCtrl">
+    <div class="vctrl" id="vFront">
+      <button class="vbtn" id="vHint">ヒント</button>
+      <button class="vbtn main grow" id="vReveal">答えを見る</button>
+    </div>
+    <div class="vctrl" id="vBack" hidden>
+      <button class="vbtn grow" id="vAgain">まだ</button>
+      <button class="vbtn main grow" id="vGot">覚えた</button>
+      <button class="vbtn" id="vSay" aria-label="発音を聞く">🔊</button>
+    </div>
+    <p class="vcount" id="vCardCount"></p>
+  </div>
 
   <!-- 聞き流しの操作 -->
   <div class="vctrl" id="vListenCtrl">
@@ -105,7 +121,7 @@
 
   <!-- 画像クイズ -->
   <div id="vQuiz" hidden>
-    <p class="inst">絵と例文を見て、合う英単語を選ぶ。</p>
+    <p class="inst">絵と穴あきの例文を見て、合う英単語を選ぶ。</p>
     <div class="choices" id="vChoices"></div>
     <button class="next" id="vQNext" hidden>次の単語 →</button>
   </div>
@@ -174,7 +190,16 @@
 <script src="bank-p1.js"></script>
 <script src="bank-p2.js"></script>
 <script src="bank-p5.js"></script>
-<script src="bank-vocab.js"></script>
+<script src="words/w01.js"></script>
+<script src="words/w02.js"></script>
+<script src="words/w03.js"></script>
+<script src="words/w04.js"></script>
+<script src="words/w05.js"></script>
+<script src="words/w06.js"></script>
+<script src="words/w07.js"></script>
+<script src="words/w08.js"></script>
+<script src="words/w09.js"></script>
+<script src="words/w10.js"></script>
 <script src="app.js"></script>
 <script src="vocab.js"></script>
 </body>
