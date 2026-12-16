@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOEIC 無限ドリル</title>
+<meta name="description" content="TOEIC L&R の Part 1・2・5 をひたすら解き続ける練習アプリ。音声読み上げつき。APIキーがあればAIが毎回新しい問題を作る。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <button class="brand" id="homeBtn" aria-label="ホームに戻る">TOEIC<b>∞</b></button>
+  <div class="stat" id="statLine">0問 · 正答率 —</div>
+  <button class="icon" id="setBtn" aria-label="設定">設定</button>
+</header>
+
+<!-- ホーム -->
+<main id="home" class="view">
+  <h1>Part 1・2・5を<br>終わりなく解く。</h1>
+  <p class="lead">選んだパートの問題が次々に出るよ。Part 1・2は音声で流れるから、音を出せる状態で始めてね。</p>
+  <div class="parts">
+    <button class="part" data-mode="1"><span class="pn">1</span><span class="pt">写真描写</span><span class="ps" id="s1">—</span></button>
+    <button class="part" data-mode="2"><span class="pn">2</span><span class="pt">応答問題</span><span class="ps" id="s2">—</span></button>
+    <button class="part" data-mode="5"><span class="pn">5</span><span class="pt">短文穴埋め</span><span class="ps" id="s5">—</span></button>
+    <button class="part" data-mode="mix"><span class="pn">M</span><span class="pt">ミックス</span><span class="ps">1・2・5をランダムに</span></button>
+    <button class="part rev" data-mode="review"><span class="pn">R</span><span class="pt">間違えた問題</span><span class="ps" id="sr">0問</span></button>
+  </div>
+  <p class="src" id="srcNote"></p>
+</main>
+
+<!-- 出題 -->
+<main id="quiz" class="view" hidden>
+  <div class="qhead">
+    <span class="tag" id="qPart">Part 5</span>
+    <span class="tag ghost" id="qSrc">内蔵</span>
+    <span class="streak" id="streak"></span>
+  </div>
+
+  <section class="card" id="card"></section>
+
+  <div class="ctrl" id="ctrl">
+    <button class="play" id="playBtn">▶ もう一度聞く</button>
+  </div>
+
+  <div class="choices" id="choices"></div>
+
+  <section class="fb" id="fb" hidden></section>
+
+  <button class="next" id="nextBtn" hidden>次の問題 →</button>
+  <p class="keys">キーボード：A〜D / 1〜4 で解答、Enter で次へ、R で再生</p>
+</main>
+
+<!-- 設定 -->
+<dialog id="setDlg">
+  <form method="dialog" id="setForm">
+    <h2>設定</h2>
+
+    <label class="row">読み上げ速度 <output id="rateOut">1.0</output>
+      <input type="range" id="rate" min="0.6" max="1.3" step="0.05" value="0.95">
+    </label>
+
+    <label class="row">声のアクセント
+      <select id="accent">
+        <option value="any">ランダム（本番に近い）</option>
+        <option value="en-US">アメリカ</option>
+        <option value="en-GB">イギリス</option>
+        <option value="en-AU">オーストラリア</option>
+        <option value="en-CA">カナダ</option>
+      </select>
+    </label>
+
+    <label class="chk"><input type="checkbox" id="showText"> Part 1・2で選択肢の英文を最初から表示する（慣れるまで用）</label>
+    <label class="chk"><input type="checkbox" id="autoPlay" checked> 問題が出たら自動で再生する</label>
+
+    <h3>AIで新しい問題を作る（任意）</h3>
+    <p class="note">Anthropic の APIキーを入れると、内蔵問題に加えてAIが毎回新しい問題を作るよ。キーはこのブラウザの中にだけ保存されて、Anthropic 以外には送られない。空欄なら内蔵問題だけで動く。</p>
+    <label class="row">APIキー
+      <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-...">
+    </label>
+    <label class="row">モデル
+      <input type="text" id="model" value="claude-haiku-5-5" autocomplete="off">
+    </label>
+    <p class="note" id="aiStatus">AI生成：オフ</p>
+
+    <h3>成績</h3>
+    <div id="statTable"></div>
+    <button type="button" class="danger" id="resetBtn">成績と間違えた問題をリセット</button>
+
+    <div class="dlgfoot"><button class="next" value="close">閉じる</button></div>
+  </form>
+</dialog>
+
+<script src="bank-p1.js"></script>
+<script src="bank-p2.js"></script>
+<script src="bank-p5.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

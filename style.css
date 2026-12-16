@@ -1,0 +1,101 @@
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#fff,#0e0e0e);
+  --ink:light-dark(#111,#f2f2f2);
+  --grey:light-dark(#6b6b6b,#9a9a9a);
+  --line:light-dark(#dcdcdc,#2c2c2c);
+  --soft:light-dark(#f3f3f3,#191919);
+  --red:#e4002b;
+  --ok:light-dark(#0a7d3b,#3ecf7a);
+  --jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+  --en:"Archivo",var(--jp);
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--jp);overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ヘッダー */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--bg);border-top:6px solid var(--red);border-bottom:1px solid var(--line)}
+.brand{border:0;background:none;padding:0;font:800 22px/1 var(--en);font-stretch:112%;letter-spacing:-.01em}
+.brand b{color:var(--red);margin-left:2px}
+.stat{flex:1;text-align:right;font-size:13px;color:var(--grey);font-variant-numeric:tabular-nums}
+.icon{border:1px solid var(--line);background:none;border-radius:6px;padding:6px 12px;min-height:40px;font-size:14px}
+
+.view{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+
+/* ホーム */
+#home h1{font:800 clamp(34px,8vw,52px)/1.05 var(--en);font-stretch:112%;margin:16px 0 12px;letter-spacing:-.01em}
+.lead{color:var(--grey);margin:0 0 24px;max-width:36em}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.part{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;border:0;border-top:4px solid var(--ink);background:var(--soft);padding:14px 16px 16px;min-height:88px}
+.part:hover{border-top-color:var(--red)}
+.pn{grid-row:1/3;font:800 52px/1 var(--en);font-stretch:112%;color:var(--red);width:1.1em;text-align:center}
+.pt{font-weight:700;font-size:18px}
+.ps{font-size:13px;color:var(--grey)}
+.part.rev .pn{color:var(--ink)}
+.src{font-size:13px;color:var(--grey);margin-top:20px}
+
+/* 出題 */
+.qhead{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.tag{font:700 14px/1 var(--en);background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:3px}
+.tag.ghost{background:none;color:var(--grey);border:1px solid var(--line);font-family:var(--jp);font-weight:400;font-size:13px}
+.streak{margin-left:auto;font-size:14px;color:var(--red);font-weight:700}
+
+.card{border-top:4px solid var(--ink);padding:18px 0 8px}
+.scene{display:flex;gap:16px;align-items:center;background:var(--soft);padding:20px;min-height:140px}
+.emoji{font-size:clamp(56px,16vw,92px);line-height:1;flex:none}
+.scene p{margin:0;font-size:17px}
+.inst{color:var(--grey);font-size:14px;margin:12px 0 0}
+.sent{font:600 clamp(19px,4.6vw,23px)/1.5 var(--en);margin:4px 0 0}
+.blank{display:inline-block;min-width:4.5em;border-bottom:3px solid var(--red);text-align:center;color:var(--red)}
+.listen{display:flex;align-items:center;justify-content:center;background:var(--soft);min-height:120px;font:800 30px/1 var(--en);font-stretch:112%;color:var(--grey)}
+.listen.on{color:var(--red)}
+
+.ctrl{margin:12px 0}
+.play{border:2px solid var(--ink);background:none;border-radius:999px;padding:8px 18px;min-height:44px;font-weight:700}
+.play[disabled]{opacity:.5}
+
+.choices{display:grid;gap:8px;margin:8px 0 16px}
+.ch{display:flex;gap:12px;align-items:baseline;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:6px;padding:12px 14px;min-height:52px;font-size:17px}
+.ch:hover:not([disabled]){border-color:var(--ink)}
+.ch .l{font:800 18px/1 var(--en);flex:none;width:1.6em}
+.ch .t{font-family:var(--en)}
+.ch.letter{justify-content:center}
+.choices.row{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+.ch.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.ch.ng{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.ch[disabled]{cursor:default}
+
+.fb{border-left:6px solid var(--ok);background:var(--soft);padding:14px 16px;margin-bottom:16px}
+.fb.bad{border-left-color:var(--red)}
+.fb h2{margin:0 0 6px;font-size:20px}
+.fb ol{list-style:none;padding:0;margin:8px 0;font-family:var(--en)}
+.fb li{padding:4px 0;border-bottom:1px solid var(--line)}
+.fb li.ans{font-weight:700;color:var(--ok)}
+.fb .qtxt{font-family:var(--en);font-weight:600;margin:4px 0}
+.fb .ex{margin:8px 0 0}
+
+.next{display:block;width:100%;border:0;background:var(--red);color:#fff;font-weight:700;font-size:18px;padding:14px;border-radius:6px;min-height:52px}
+.keys{font-size:13px;color:var(--grey);text-align:center;margin-top:16px}
+@media (hover:none){.keys{display:none}}
+
+/* 設定 */
+dialog{border:0;padding:0;width:min(560px,100% - 24px);max-height:calc(100% - 24px);background:var(--bg);color:var(--ink);border-top:6px solid var(--red)}
+dialog::backdrop{background:rgb(0 0 0 / .5)}
+#setForm{padding:20px}
+#setForm h2{margin:0 0 12px;font:800 28px/1 var(--en);font-stretch:112%}
+#setForm h3{margin:24px 0 6px;font-size:17px;border-top:1px solid var(--line);padding-top:16px}
+.row{display:grid;gap:6px;margin:12px 0;font-weight:600}
+.row input[type=text],.row input[type=password],.row select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);min-height:44px}
+.row input[type=range]{accent-color:var(--red);min-height:32px}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0}
+.chk input{width:20px;height:20px;accent-color:var(--red);flex:none;margin-top:3px}
+.note{font-size:14px;color:var(--grey);margin:6px 0}
+#statTable table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#statTable td,#statTable th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+#statTable th:first-child,#statTable td:first-child{text-align:left}
+.danger{border:1px solid var(--red);color:var(--red);background:none;border-radius:6px;padding:10px 14px;margin-top:12px;min-height:44px}
+.dlgfoot{margin-top:20px}
