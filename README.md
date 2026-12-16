@@ -13,7 +13,7 @@ TOEIC L&R の **Part 1（写真描写）・Part 2（応答問題）・Part 5（�
 ## 問題の出どころ
 
 - **内蔵問題（キー不要）**：Part 1 が40問、Part 2 が81問、Part 5 が144問（うち84問は品詞問題を語族ごとに組んだもの）。一巡するまで同じ問題は出ず、選択肢の並びは毎回シャッフルされる
-- **AI生成（任意）**：設定に Anthropic の APIキーを入れると、Claude が新しい問題を5問ずつ作って補充し続ける。キーはそのブラウザの localStorage にだけ保存され、`api.anthropic.com` 以外には送られない。料金は APIの従量課金（既定は `claude-haiku-5-5`）
+- **AI生成（任意）**：Claude のアプリ内で開いたときはキー不要で Claude が、GitHub Pages などで開いたときは設定に入れた Anthropic の APIキーで、新しい問題を5問ずつ作って補充し続ける。キーはそのブラウザの localStorage にだけ保存され、`api.anthropic.com` 以外には送られない。料金は APIの従量課金（既定は `claude-haiku-5-5`）
 
 ## 公開のしかた（GitHub Pages）
 

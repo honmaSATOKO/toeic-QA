@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TOEIC 無限ドリル</title>
+<meta name="claude:search" content="A TOEIC Listening and Reading practice app that serves Part 1, Part 2 and Part 5 questions one after another without end. Listening questions are read aloud, answers show a transcript and a Japanese explanation, and wrong answers are kept for review. Plain white page with black type and red accents, like a flashcard drill or question bank.">
+
 <meta name="description" content="TOEIC L&R の Part 1・2・5 をひたすら解き続ける練習アプリ。音声読み上げつき。APIキーがあればAIが毎回新しい問題を作る。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -76,9 +78,10 @@
     <label class="chk"><input type="checkbox" id="showText"> Part 1・2で選択肢の英文を最初から表示する（慣れるまで用）</label>
     <label class="chk"><input type="checkbox" id="autoPlay" checked> 問題が出たら自動で再生する</label>
 
-    <h3>AIで新しい問題を作る（任意）</h3>
-    <p class="note">Anthropic の APIキーを入れると、内蔵問題に加えてAIが毎回新しい問題を作るよ。キーはこのブラウザの中にだけ保存されて、Anthropic 以外には送られない。空欄なら内蔵問題だけで動く。</p>
-    <label class="row">APIキー
+    <h3>AIで新しい問題を作る</h3>
+    <label class="chk"><input type="checkbox" id="aiOn" checked> 内蔵問題に加えて、AIが作った新しい問題も出す</label>
+    <p class="note" id="aiHow">Claude のアプリ内で開いているときはキー不要で Claude が問題を作る（使用量は自分のプランから）。GitHub Pages などで開くときは Anthropic の APIキーが必要。キーはこのブラウザの中にだけ保存されて、Anthropic 以外には送られない。どちらもないときは内蔵問題だけで動く。</p>
+    <label class="row">APIキー（GitHub Pages 用）
       <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-...">
     </label>
     <label class="row">モデル

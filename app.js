@@ -43,22 +43,39 @@ const SPEC = {
   2: `TOEIC L&R Part 2（応答問題）を {n} 問。各問は {"question":"英語の質問または発言1文","choices":["英語の応答3つ"],"answer":正解の番号0〜2,"explanation":"日本語で正解の根拠とひっかけの種類"}。疑問詞疑問文・Yes/No疑問文・否定疑問文・付加疑問文・選択疑問文・依頼・提案・平叙文をまんべんなく。誤答は「質問中の単語の繰り返し」「似た音の単語」「Wh疑問文にYes/No」「時制や疑問詞のずれ」で作る。間接的な正解（I haven't decided yet. / 質問返し）もときどき入れる。`,
   5: `TOEIC L&R Part 5（短文穴埋め問題）を {n} 問。各問は {"sentence":"空欄を ___ で示した英文","choices":["選択肢4つ"],"answer":正解の番号0〜3,"explanation":"日本語で文法的な根拠"}。品詞・動詞の形・前置詞と接続詞・代名詞・関係詞・語彙をまんべんなく。正解はひとつだけに決まるようにする。`
 };
-function aiReady() { return !!settings.apiKey.trim(); }
+// Claude の中で開いたときはキー不要で Claude に頼める
+let sampleFn = null;
+if (window.claude && window.claude.use) {
+  window.claude.use('sample').then(s => { if (s) { sampleFn = s; if (!$('#home').hidden) goHome(); } }).catch(() => {});
+}
+function aiReady() { return settings.aiOn !== false && (!!sampleFn || !!settings.apiKey.trim()); }
+async function aiText(prompt) {
+  if (sampleFn) {
+    try { return (await sampleFn(prompt, { modelTier: 'quick' })).text; }
+    catch (e) {
+      if (e && e.code === 'not_granted') sampleFn = null;
+      if (e && e.code === 'rate_limited') aiPauseUntil = Date.now() + 60000;
+      if (!settings.apiKey.trim()) throw new Error(e && e.message || 'Claude に頼めなかった');
+    }
+  }
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': settings.apiKey.trim(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: settings.model.trim() || 'claude-haiku-5-5', max_tokens: 3000, messages: [{ role: 'user', content: prompt }] })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error?.message || ('HTTP ' + res.status));
+  return (data.content || []).map(c => c.text || '').join('');
+}
+let aiPauseUntil = 0;
 async function aiFill(part) {
-  if (!aiReady() || aiBusy[part] || aiQ[part].length >= 3) return;
+  if (!aiReady() || aiBusy[part] || aiQ[part].length >= 3 || Date.now() < aiPauseUntil) return;
   aiBusy[part] = true; setAiStatus('AI生成：問題を作成中…');
   const n = 5;
   const theme = shuffle(THEMES).slice(0, 2).join('と');
   const prompt = `${SPEC[part].replace('{n}', n)}\n難易度は TOEIC 500〜650点の人向け。テーマは「${theme}」を中心に。ビジネスや日常の自然な英語で、正解の位置は散らす。\n出力は JSON 配列だけ。前置きやコードブロックは書かない。`;
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': settings.apiKey.trim(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: settings.model.trim() || 'claude-haiku-5-5', max_tokens: 3000, messages: [{ role: 'user', content: prompt }] })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.error?.message || ('HTTP ' + res.status));
-    const text = (data.content || []).map(c => c.text || '').join('');
+    const text = await aiText(prompt);
     const arr = JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1));
     let added = 0;
     for (const o of arr) {
@@ -221,7 +238,7 @@ function goHome() {
   stopAudio(); mode = null;
   $('#quiz').hidden = true; $('#home').hidden = false;
   const n = BANK[1].length + BANK[2].length + BANK[5].length;
-  $('#srcNote').textContent = `内蔵問題 ${n}問（Part 1：${BANK[1].length} / Part 2：${BANK[2].length} / Part 5：${BANK[5].length}）を一巡ごとにシャッフル。` + (aiReady() ? 'AI生成オン：これに加えて新しい問題が次々に作られる。' : '設定でAPIキーを入れると、AIが新しい問題を無限に作る。');
+  $('#srcNote').textContent = `内蔵問題 ${n}問（Part 1：${BANK[1].length} / Part 2：${BANK[2].length} / Part 5：${BANK[5].length}）を一巡ごとにシャッフル。` + (aiReady() ? `AI生成オン${sampleFn ? '（Claude が作成）' : ''}：これに加えて新しい問題が次々に作られる。` : settings.aiOn === false ? 'AI生成はオフ。' : '設定でAPIキーを入れると、AIが新しい問題を無限に作る。');
   updateStats();
 }
 
@@ -250,12 +267,13 @@ function fillSettings() {
   $('#rate').value = settings.rate; $('#rateOut').textContent = (+settings.rate).toFixed(2);
   $('#accent').value = settings.accent; $('#showText').checked = settings.showText; $('#autoPlay').checked = settings.autoPlay;
   $('#apiKey').value = settings.apiKey; $('#model').value = settings.model;
-  setAiStatus(aiReady() ? (aiMsg || 'AI生成：オン') : 'AI生成：オフ（キー未入力。内蔵問題だけで動作中）');
+  $('#aiOn').checked = settings.aiOn !== false;
+  setAiStatus(aiReady() ? (aiMsg || (sampleFn ? 'AI生成：オン（Claude が作成・キー不要）' : 'AI生成：オン（APIキー）')) : settings.aiOn === false ? 'AI生成：オフ' : 'AI生成：オフ（キー未入力。内蔵問題だけで動作中）');
   updateStats();
 }
 function saveSettings() {
   settings.rate = +$('#rate').value; settings.accent = $('#accent').value;
-  settings.showText = $('#showText').checked; settings.autoPlay = $('#autoPlay').checked;
+  settings.showText = $('#showText').checked; settings.autoPlay = $('#autoPlay').checked; settings.aiOn = $('#aiOn').checked;
   const keyChanged = settings.apiKey !== $('#apiKey').value;
   settings.apiKey = $('#apiKey').value; settings.model = $('#model').value;
   if (keyChanged) { aiMsg = ''; }
