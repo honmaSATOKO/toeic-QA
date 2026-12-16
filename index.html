@@ -24,6 +24,7 @@
 <main id="home" class="view">
   <h1>Part 1・2・5を<br>終わりなく解く。</h1>
   <p class="lead">選んだパートの問題が次々に出るよ。Part 1・2は音声で流れるから、音を出せる状態で始めてね。</p>
+  <div class="time" id="timeBox"></div>
   <div class="parts">
     <button class="part" data-mode="1"><span class="pn">1</span><span class="pt">写真描写</span><span class="ps" id="s1">—</span></button>
     <button class="part" data-mode="2"><span class="pn">2</span><span class="pt">応答問題</span><span class="ps" id="s2">—</span></button>
@@ -40,6 +41,7 @@
     <span class="tag" id="qPart">Part 5</span>
     <span class="tag ghost" id="qSrc">内蔵</span>
     <span class="streak" id="streak"></span>
+    <span class="timer" id="timer" title="この回の勉強時間">0:00</span>
   </div>
 
   <section class="card" id="card"></section>
@@ -88,6 +90,10 @@
       <input type="text" id="model" value="claude-haiku-5-5" autocomplete="off">
     </label>
     <p class="note" id="aiStatus">AI生成：オフ</p>
+
+    <h3>勉強時間（直近7日）</h3>
+    <p class="note">問題画面を開いていて、3分以内に操作か読み上げがあった時間だけを数える。放置した時間や、ホーム画面・設定画面にいる時間は入らない。</p>
+    <div id="weekBars"></div>
 
     <h3>成績</h3>
     <div id="statTable"></div>

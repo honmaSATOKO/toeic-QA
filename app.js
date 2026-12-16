@@ -114,6 +114,7 @@ function say(text, voice, tok) {
     const u = new SpeechSynthesisUtterance(text);
     if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-US';
     u.rate = settings.rate;
+    touch();
     // 一部ブラウザで onend が来ないことがあるので、長さから見積もった時間で打ち切る
     const t = setTimeout(res, (1500 + text.length * 110) / settings.rate);
     u.onend = u.onerror = () => { clearTimeout(t); res(); };
@@ -225,17 +226,47 @@ function answer(i) {
   $('#nextBtn').focus({ preventScroll: true });
 }
 
+// ===== 勉強時間 =====
+const time = Object.assign({ total: 0, days: {} }, store.get('time', {}));
+let session = 0, lastAct = 0, dirty = 0;
+const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayKey = () => dayKey(new Date());
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const hm = s => { const m = Math.floor(s / 60); if (s > 0 && m === 0) return '1分未満'; return m < 60 ? `${m}分` : `${Math.floor(m / 60)}時間${m % 60}分`; };
+const touch = () => { lastAct = Date.now(); };
+function saveTime() { if (dirty) { store.set('time', time); dirty = 0; } }
+setInterval(() => {
+  const active = !$('#quiz').hidden && !$('#setDlg').open && document.visibilityState === 'visible' && Date.now() - lastAct < 180000;
+  if (!active) return;
+  const k = todayKey();
+  session++; time.total++; time.days[k] = (time.days[k] || 0) + 1; dirty++;
+  $('#timer').textContent = mmss(session);
+  if (dirty >= 10) saveTime();
+}, 1000);
+document.addEventListener('visibilitychange', saveTime);
+window.addEventListener('pagehide', saveTime);
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, touch, { passive: true }));
+function renderTime() {
+  const t = time.days[todayKey()] || 0;
+  $('#timeBox').innerHTML = `<div><b>${hm(t)}</b><span>今日</span></div><div><b>${hm(time.total)}</b><span>累計</span></div>`;
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push([d, time.days[dayKey(d)] || 0]); }
+  const max = Math.max(60, ...days.map(x => x[1]));
+  $('#weekBars').innerHTML = days.map(([d, s], i) => `<div class="wk${i === 6 ? ' today' : ''}"><span>${i === 6 ? '今日' : `${d.getMonth() + 1}/${d.getDate()}`}</span><i class="${s ? '' : 'z'}" style="width:${s ? Math.max(2, s / max * 100) : 0}%"></i><span>${hm(s)}</span></div>`).join('');
+}
+
 // ===== 表示まわり =====
 function pct(a) { return a[1] ? Math.round(a[0] / a[1] * 100) + '%' : '—'; }
 function updateStats() {
   const tot = [stats[1][0] + stats[2][0] + stats[5][0], stats[1][1] + stats[2][1] + stats[5][1]];
-  $('#statLine').textContent = `${tot[1]}問 · 正答率 ${pct(tot)}`;
+  $('#statLine').textContent = `${tot[1]}問 · 正答率 ${pct(tot)} · 今日 ${hm(time.days[todayKey()] || 0)}`;
+  renderTime();
   for (const p of [1, 2, 5]) $('#s' + p).textContent = stats[p][1] ? `${stats[p][1]}問 · ${pct(stats[p])}` : 'まだ解いてない';
   $('#sr').textContent = mistakes.length + '問';
   $('#statTable').innerHTML = `<table><tr><th>パート</th><th>解いた数</th><th>正解</th><th>正答率</th></tr>${[1, 2, 5].map(p => `<tr><td>Part ${p}</td><td>${stats[p][1]}</td><td>${stats[p][0]}</td><td>${pct(stats[p])}</td></tr>`).join('')}<tr><td>最高連続正解</td><td colspan="3">${stats.best}</td></tr></table>`;
 }
 function goHome() {
-  stopAudio(); mode = null;
+  stopAudio(); mode = null; saveTime();
   $('#quiz').hidden = true; $('#home').hidden = false;
   const n = BANK[1].length + BANK[2].length + BANK[5].length;
   $('#srcNote').textContent = `内蔵問題 ${n}問（Part 1：${BANK[1].length} / Part 2：${BANK[2].length} / Part 5：${BANK[5].length}）を一巡ごとにシャッフル。` + (aiReady() ? `AI生成オン${sampleFn ? '（Claude が作成）' : ''}：これに加えて新しい問題が次々に作られる。` : settings.aiOn === false ? 'AI生成はオフ。' : '設定でAPIキーを入れると、AIが新しい問題を無限に作る。');
@@ -246,7 +277,7 @@ function goHome() {
 document.querySelectorAll('.part').forEach(b => b.addEventListener('click', () => {
   mode = b.dataset.mode;
   if (mode === 'review' && !mistakes.length) { $('#srcNote').textContent = '間違えた問題はまだないよ。'; return; }
-  streak = 0; show();
+  streak = 0; session = 0; $('#timer').textContent = '0:00'; touch(); show();
 }));
 $('#choices').addEventListener('click', e => { const b = e.target.closest('.ch'); if (b) answer(+b.dataset.i); });
 $('#nextBtn').addEventListener('click', show);

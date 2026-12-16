@@ -37,6 +37,17 @@ button{cursor:pointer}
 .ps{font-size:13px;color:var(--grey)}
 .part.rev .pn{color:var(--ink)}
 .src{font-size:13px;color:var(--grey);margin-top:20px}
+.time{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 24px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.time div{display:grid}
+.time b{font:800 30px/1.1 var(--en);font-stretch:112%;font-variant-numeric:tabular-nums}
+.time span{font-size:13px;color:var(--grey)}
+.timer{font:600 15px/1 var(--en);font-variant-numeric:tabular-nums;color:var(--grey);border:1px solid var(--line);border-radius:3px;padding:5px 8px}
+.streak:empty+.timer{margin-left:auto}
+.wk{display:grid;grid-template-columns:4.2em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px;padding:3px 0;font-variant-numeric:tabular-nums}
+.wk i{display:block;height:12px;background:var(--red);border-radius:2px}
+.wk i.z{background:none}
+.wk span:last-child{text-align:right;color:var(--grey)}
+.wk.today span:first-child{font-weight:700}
 
 /* 出題 */
 .qhead{display:flex;align-items:center;gap:8px;margin-bottom:12px}
